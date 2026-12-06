@@ -19,9 +19,20 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
+  const storageType =
+    process.env.NEXT_PUBLIC_STORAGE_TYPE ||
+    (typeof (globalThis as any).Netlify !== 'undefined'
+      ? (globalThis as any).Netlify.env?.get('NEXT_PUBLIC_STORAGE_TYPE')
+      : undefined) ||
+    'localstorage';
 
-  if (!process.env.PASSWORD) {
+  const envPassword =
+    process.env.PASSWORD ||
+    (typeof (globalThis as any).Netlify !== 'undefined'
+      ? (globalThis as any).Netlify.env?.get('PASSWORD')
+      : undefined);
+
+  if (!envPassword) {
     // 如果未配置密码，重定向到警告页面
     const warningUrl = new URL('/warning', request.url);
     return warningUrl.pathname === pathname ? NextResponse.next() : NextResponse.redirect(warningUrl);
@@ -36,7 +47,7 @@ export async function middleware(request: NextRequest) {
 
   // localstorage模式：在middleware中完成验证
   if (storageType === 'localstorage') {
-    if (!authInfo.password || authInfo.password !== process.env.PASSWORD) {
+    if (!authInfo.password || authInfo.password !== envPassword) {
       return handleAuthFailure(request, pathname);
     }
     return NextResponse.next();
@@ -83,7 +94,7 @@ export async function middleware(request: NextRequest) {
     authInfo.role,
     authInfo.timestamp,
     authInfo.signature,
-    process.env.PASSWORD || ''
+    envPassword || ''
   );
 
   if (!isValidSignature) {

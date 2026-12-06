@@ -51,12 +51,13 @@ export async function POST(request: NextRequest) {
     const response = buildRefreshResponse(authCookie.value);
     const expires = new Date();
     expires.setDate(expires.getDate() + 60);
+    const isSecure = request.url.startsWith('https:') || process.env.NODE_ENV === 'production';
     response.cookies.set('auth', authCookie.value, {
       path: '/',
       expires,
       sameSite: 'lax',
       httpOnly: false,
-      secure: false,
+      secure: isSecure,
     });
     return response;
   }
@@ -118,12 +119,13 @@ export async function POST(request: NextRequest) {
 
   const response = buildRefreshResponse(newAuthData);
   const expires = new Date(authInfo.refreshExpires);
+  const isSecure = request.url.startsWith('https:') || process.env.NODE_ENV === 'production';
   response.cookies.set('auth', newAuthData, {
     path: '/',
     expires,
     sameSite: 'lax',
     httpOnly: false,
-    secure: false,
+    secure: isSecure,
   });
   return response;
 }

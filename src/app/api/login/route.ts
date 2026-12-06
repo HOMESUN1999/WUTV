@@ -205,19 +205,12 @@ export async function POST(req: NextRequest) {
     if (STORAGE_TYPE === 'localstorage') {
       const envPassword = process.env.PASSWORD;
 
-      // 未配置 PASSWORD 时直接放行
+      // 未配置 PASSWORD 时返回明确提示，避免误判为登录成功
       if (!envPassword) {
-        const response = buildLoginResponse();
-
-        // 清除可能存在的认证cookie
-        response.cookies.set('auth', '', {
-          path: '/',
-          expires: new Date(0),
-          sameSite: 'lax',
-          httpOnly: false,
-        });
-
-        return response;
+        return NextResponse.json(
+          { ok: false, error: '系统尚未配置 PASSWORD 环境变量或配置尚未生效，请稍后刷新重试' },
+          { status: 503 }
+        );
       }
 
       const { password } = await req.json();
@@ -249,12 +242,13 @@ export async function POST(req: NextRequest) {
       const expires = new Date();
       expires.setDate(expires.getDate() + 60); // 60天过期（Refresh Token 有效期）
 
+      const isSecure = req.url.startsWith('https:') || process.env.NODE_ENV === 'production';
       response.cookies.set('auth', cookieValue, {
         path: '/',
         expires,
         sameSite: 'lax',
         httpOnly: false, // 允许客户端访问
-        secure: false,
+        secure: isSecure,
       });
 
       return response;
@@ -317,12 +311,13 @@ export async function POST(req: NextRequest) {
       const expires = new Date();
       expires.setDate(expires.getDate() + 60); // 60天过期（Refresh Token 有效期）
 
+      const isSecure = req.url.startsWith('https:') || process.env.NODE_ENV === 'production';
       response.cookies.set('auth', cookieValue, {
         path: '/',
         expires,
         sameSite: 'lax',
         httpOnly: false, // 允许客户端访问
-        secure: false,
+        secure: isSecure,
       });
 
       return response;
@@ -374,12 +369,14 @@ export async function POST(req: NextRequest) {
     const expires = new Date();
     expires.setDate(expires.getDate() + 60); // 60天过期（Refresh Token 有效期）
 
-  response.cookies.set('auth', cookieValue, {
-    path: '/',
-    expires,
-    sameSite: 'lax',
-    httpOnly: false, // 允许客户端访问
-  });
+    const isSecure = req.url.startsWith('https:') || process.env.NODE_ENV === 'production';
+    response.cookies.set('auth', cookieValue, {
+      path: '/',
+      expires,
+      sameSite: 'lax',
+      httpOnly: false, // 允许客户端访问
+      secure: isSecure,
+    });
 
     console.log(`Cookie已设置`);
 
