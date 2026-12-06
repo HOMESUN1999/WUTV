@@ -238,6 +238,14 @@ function LoginPageClient() {
       });
 
       if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (data.token) {
+          const expires = new Date();
+          expires.setDate(expires.getDate() + 60);
+          const isSecure = window.location.protocol === 'https:';
+          document.cookie = `auth=${data.token}; path=/; expires=${expires.toUTCString()}; SameSite=Lax${isSecure ? '; Secure' : ''}`;
+        }
+
         // 处理记住密码逻辑
         if (rememberPassword) {
           const credentials: any = { password };
@@ -251,7 +259,13 @@ function LoginPageClient() {
           localStorage.removeItem('rememberedCredentials');
         }
 
-        const redirect = searchParams.get('redirect') || '/';
+        const redirectParam = searchParams.get('redirect');
+        const redirect =
+          redirectParam &&
+          !redirectParam.startsWith('/login') &&
+          !redirectParam.startsWith('/warning')
+            ? redirectParam
+            : '/';
         window.location.replace(redirect);
       } else {
         // 登录失败，重置Turnstile
